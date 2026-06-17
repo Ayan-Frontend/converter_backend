@@ -1,24 +1,304 @@
-const fs = require("fs");
+// const fs = require("fs");
 
+// const path = require("path");
+
+// const sharp = require("sharp");
+
+// const libre = require("libreoffice-convert");
+
+// const CloudConvert = require("cloudconvert");
+
+// const Conversion = require("../models/Conversion");
+
+// // CLOUDCONVERT
+
+// console.log("API Key:", process.env.CLOUDCONVERT_API_KEY?.slice(0, 20));
+
+// const cloudConvert = new CloudConvert(process.env.CLOUDCONVERT_API_KEY);
+
+// // ALLOWED FORMATS
+// const allowedFormats = ["pdf", "docx", "txt", "html", "jpg", "png", "webp"];
+
+// // CONVERT FILE
+
+// exports.convertFile = async (req, res) => {
+//   try {
+//     const file = req.file;
+
+//     const format = req.body.format;
+
+//     // VALIDATION
+
+//     if (!file) {
+//       return res.status(400).json({
+//         success: false,
+
+//         message: "No file uploaded",
+//       });
+//     }
+
+//     if (!allowedFormats.includes(format)) {
+//       return res.status(400).json({
+//         success: false,
+
+//         message: "Unsupported format",
+//       });
+//     }
+
+//     // UNIQUE FILE NAME
+
+//     const unique = Date.now() + "-" + Math.floor(Math.random() * 999999);
+
+//     const outputPath = `uploads/${unique}.${format}`;
+
+//     // FILE EXTENSION
+
+//     const ext = path.extname(file.originalname).toLowerCase();
+
+//     // =========================
+//     // IMAGE CONVERSION
+//     // =========================
+
+//     if (format === "jpg" || format === "png") {
+//       await sharp(file.path).toFormat(format).toFile(outputPath);
+
+//       const url = `${process.env.BASE_URL}/${outputPath}`;
+
+//       // SAVE DATABASE
+
+//       await Conversion.create({
+//         originalName: file.originalname,
+
+//         outputFormat: format,
+
+//         outputUrl: url,
+//       });
+
+//       // DELETE TEMP FILE
+
+//       fs.unlinkSync(file.path);
+
+//       return res.json({
+//         success: true,
+
+//         url,
+
+//         message: "Image converted successfully",
+//       });
+//     }
+
+//     // =========================
+//     // DOCX / PDF CONVERSION
+//     // =========================
+
+//     // USE CLOUDCONVERT FOR
+//     // BETTER QUALITY
+
+//     if (ext === ".docx" || ext === ".pdf") {
+//       // CREATE JOB
+
+//       console.log("Creating CloudConvert Job...");
+
+//       const job = await cloudConvert.jobs.create({
+//         tasks: {
+//           "upload-file": {
+//             operation: "import/upload",
+//           },
+
+//           convert: {
+//             operation: "convert",
+
+//             input: "upload-file",
+
+//             output_format: format,
+//           },
+
+//           export: {
+//             operation: "export/url",
+
+//             input: "convert",
+//           },
+//         },
+//       });
+
+//       console.log("Job Created:", job.id);
+
+//       // GET TASK
+
+//       const uploadTask = job.tasks.find((task) => task.name === "upload-file");
+
+//       // UPLOAD FILE
+
+//       await cloudConvert.tasks.upload(
+//         uploadTask,
+
+//         fs.createReadStream(file.path),
+
+//         file.originalname,
+//       );
+
+//       // WAIT FOR JOB
+
+//       const completedJob = await cloudConvert.jobs.wait(job.id);
+
+//       // EXPORT TASK
+
+//       const exportTask = completedJob.tasks.find(
+//         (task) => task.name === "export",
+//       );
+
+//       // FILE URL
+
+//       const fileUrl = exportTask.result.files[0].url;
+
+//       // SAVE DATABASE
+
+//       await Conversion.create({
+//         originalName: file.originalname,
+
+//         outputFormat: format,
+
+//         outputUrl: fileUrl,
+//       });
+
+//       // DELETE TEMP FILE
+
+//       fs.unlinkSync(file.path);
+
+//       return res.json({
+//         success: true,
+
+//         url: fileUrl,
+
+//         message: "Document converted successfully",
+//       });
+//     }
+
+//     // =========================
+//     // LOCAL LIBREOFFICE FALLBACK
+//     // =========================
+
+//     const fileBuffer = fs.readFileSync(file.path);
+
+//     libre.convert(fileBuffer, `.${format}`, undefined, async (err, done) => {
+//       if (err) {
+//         console.log(err);
+
+//         return res.status(500).json({
+//           success: false,
+
+//           message: "Conversion failed",
+//         });
+//       }
+
+//       fs.writeFileSync(outputPath, done);
+
+//       const url = `${process.env.BASE_URL}/${outputPath}`;
+
+//       // SAVE DATABASE
+
+//       await Conversion.create({
+//         originalName: file.originalname,
+
+//         outputFormat: format,
+
+//         outputUrl: url,
+//       });
+
+//       // DELETE TEMP FILE
+
+//       fs.unlinkSync(file.path);
+
+//       return res.json({
+//         success: true,
+
+//         url,
+
+//         message: "File converted successfully",
+//       });
+//     });
+//   } catch (err) {
+//     console.log(err);
+
+//     return res.status(500).json({
+//       success: false,
+
+//       message: "Server Error",
+//     });
+//   }
+// };
+
+// // =========================
+// // GET HISTORY
+// // =========================
+
+// exports.getHistory = async (req, res) => {
+//   try {
+//     const history = await Conversion.find().sort({
+//       createdAt: -1,
+//     });
+
+//     res.json({
+//       success: true,
+
+//       history,
+//     });
+//   } catch (err) {
+//     console.log(err);
+
+//     res.status(500).json({
+//       success: false,
+
+//       message: "Failed to fetch history",
+//     });
+//   }
+// };
+
+// // =========================
+// // DELETE HISTORY ITEM
+// // =========================
+
+// exports.deleteHistory = async (req, res) => {
+//   try {
+//     const { id } = req.params;
+
+//     await Conversion.findByIdAndDelete(id);
+
+//     res.json({
+//       success: true,
+
+//       message: "History deleted",
+//     });
+//   } catch (err) {
+//     console.log(err);
+
+//     res.status(500).json({
+//       success: false,
+
+//       message: "Delete failed",
+//     });
+//   }
+// };
+
+const fs = require("fs");
 const path = require("path");
 
 const sharp = require("sharp");
-
-const libre = require("libreoffice-convert");
 
 const CloudConvert = require("cloudconvert");
 
 const Conversion = require("../models/Conversion");
 
-// CLOUDCONVERT
+// const cloudConvert = new CloudConvert(process.env.CLOUDCONVERT_API_KEY);
+const cloudConvert = new CloudConvert(process.env.CLOUDCONVERT_API_KEY, false);
 
-const cloudConvert = new CloudConvert(process.env.CLOUDCONVERT_API_KEY);
+const IMAGE_FORMATS = [".jpg", ".jpeg", ".png", ".webp"];
 
-// ALLOWED FORMATS
+const ALLOWED_FORMATS = ["pdf", "docx", "txt", "jpg", "png", "webp"];
 
-const allowedFormats = ["pdf", "docx", "jpg", "png"];
-
+// =================================
 // CONVERT FILE
+// =================================
 
 exports.convertFile = async (req, res) => {
   try {
@@ -26,45 +306,55 @@ exports.convertFile = async (req, res) => {
 
     const format = req.body.format;
 
-    // VALIDATION
-
     if (!file) {
       return res.status(400).json({
         success: false,
-
         message: "No file uploaded",
       });
     }
 
-    if (!allowedFormats.includes(format)) {
+    if (!format) {
       return res.status(400).json({
         success: false,
+        message: "Output format required",
+      });
+    }
 
+    if (!ALLOWED_FORMATS.includes(format)) {
+      return res.status(400).json({
+        success: false,
         message: "Unsupported format",
       });
     }
 
-    // UNIQUE FILE NAME
-
-    const unique = Date.now() + "-" + Math.floor(Math.random() * 999999);
-
-    const outputPath = `uploads/${unique}.${format}`;
-
-    // FILE EXTENSION
-
     const ext = path.extname(file.originalname).toLowerCase();
 
-    // =========================
-    // IMAGE CONVERSION
-    // =========================
+    console.log("=================================");
 
-    if (format === "jpg" || format === "png") {
+    console.log("FILE:", file.originalname);
+
+    console.log("INPUT EXT:", ext);
+
+    console.log("OUTPUT FORMAT:", format);
+
+    console.log("=================================");
+
+    // =================================
+    // IMAGE CONVERSION (SHARP)
+    // =================================
+
+    if (
+      IMAGE_FORMATS.includes(ext) &&
+      ["jpg", "png", "webp"].includes(format)
+    ) {
+      const unique = Date.now() + "-" + Math.floor(Math.random() * 999999);
+
+      const outputPath = `uploads/${unique}.${format}`;
+
       await sharp(file.path).toFormat(format).toFile(outputPath);
 
       const url = `${process.env.BASE_URL}/${outputPath}`;
 
-      // SAVE DATABASE
-
       await Conversion.create({
         originalName: file.originalname,
 
@@ -73,159 +363,106 @@ exports.convertFile = async (req, res) => {
         outputUrl: url,
       });
 
-      // DELETE TEMP FILE
-
-      fs.unlinkSync(file.path);
+      if (fs.existsSync(file.path)) {
+        fs.unlinkSync(file.path);
+      }
 
       return res.json({
         success: true,
-
         url,
-
         message: "Image converted successfully",
       });
     }
 
-    // =========================
-    // DOCX / PDF CONVERSION
-    // =========================
+    // =================================
+    // DOCUMENT CONVERSION
+    // =================================
 
-    // USE CLOUDCONVERT FOR
-    // BETTER QUALITY
+    console.log("Creating CloudConvert Job...");
 
-    if (ext === ".docx" || ext === ".pdf") {
-      // CREATE JOB
-
-      const job = await cloudConvert.jobs.create({
-        tasks: {
-          "upload-file": {
-            operation: "import/upload",
-          },
-
-          convert: {
-            operation: "convert",
-
-            input: "upload-file",
-
-            output_format: format,
-          },
-
-          export: {
-            operation: "export/url",
-
-            input: "convert",
-          },
+    const job = await cloudConvert.jobs.create({
+      tasks: {
+        "upload-file": {
+          operation: "import/upload",
         },
-      });
 
-      // GET TASK
+        convert: {
+          operation: "convert",
 
-      const uploadTask = job.tasks.find((task) => task.name === "upload-file");
+          input: "upload-file",
 
-      // UPLOAD FILE
+          output_format: format,
+        },
 
-      await cloudConvert.tasks.upload(
-        uploadTask,
+        export: {
+          operation: "export/url",
 
-        fs.createReadStream(file.path),
+          input: "convert",
+        },
+      },
+    });
 
-        file.originalname,
-      );
+    console.log("Job Created:", job.id);
 
-      // WAIT FOR JOB
+    const uploadTask = job.tasks.find((task) => task.name === "upload-file");
 
-      const completedJob = await cloudConvert.jobs.wait(job.id);
+    await cloudConvert.tasks.upload(
+      uploadTask,
 
-      // EXPORT TASK
+      fs.createReadStream(file.path),
 
-      const exportTask = completedJob.tasks.find(
-        (task) => task.name === "export",
-      );
+      file.originalname,
+    );
 
-      // FILE URL
+    console.log("Waiting For Conversion...");
 
-      const fileUrl = exportTask.result.files[0].url;
+    const completedJob = await cloudConvert.jobs.wait(job.id);
 
-      // SAVE DATABASE
+    const exportTask = completedJob.tasks.find(
+      (task) => task.name === "export",
+    );
 
-      await Conversion.create({
-        originalName: file.originalname,
-
-        outputFormat: format,
-
-        outputUrl: fileUrl,
-      });
-
-      // DELETE TEMP FILE
-
-      fs.unlinkSync(file.path);
-
-      return res.json({
-        success: true,
-
-        url: fileUrl,
-
-        message: "Document converted successfully",
-      });
+    if (!exportTask || !exportTask.result || !exportTask.result.files) {
+      throw new Error("CloudConvert export failed");
     }
 
-    // =========================
-    // LOCAL LIBREOFFICE FALLBACK
-    // =========================
+    const fileUrl = exportTask.result.files[0].url;
 
-    const fileBuffer = fs.readFileSync(file.path);
+    await Conversion.create({
+      originalName: file.originalname,
 
-    libre.convert(fileBuffer, `.${format}`, undefined, async (err, done) => {
-      if (err) {
-        console.log(err);
+      outputFormat: format,
 
-        return res.status(500).json({
-          success: false,
+      outputUrl: fileUrl,
+    });
 
-          message: "Conversion failed",
-        });
-      }
-
-      fs.writeFileSync(outputPath, done);
-
-      const url = `${process.env.BASE_URL}/${outputPath}`;
-
-      // SAVE DATABASE
-
-      await Conversion.create({
-        originalName: file.originalname,
-
-        outputFormat: format,
-
-        outputUrl: url,
-      });
-
-      // DELETE TEMP FILE
-
+    if (fs.existsSync(file.path)) {
       fs.unlinkSync(file.path);
+    }
 
-      return res.json({
-        success: true,
-
-        url,
-
-        message: "File converted successfully",
-      });
+    return res.json({
+      success: true,
+      url: fileUrl,
+      message: "Document converted successfully",
     });
   } catch (err) {
+    console.log("========= ERROR =========");
+
     console.log(err);
+
+    console.log("=========================");
 
     return res.status(500).json({
       success: false,
 
-      message: "Server Error",
+      message: err.message || "Server Error",
     });
   }
 };
 
-// =========================
-// GET HISTORY
-// =========================
+// =================================
+// HISTORY
+// =================================
 
 exports.getHistory = async (req, res) => {
   try {
@@ -235,7 +472,6 @@ exports.getHistory = async (req, res) => {
 
     res.json({
       success: true,
-
       history,
     });
   } catch (err) {
@@ -243,15 +479,14 @@ exports.getHistory = async (req, res) => {
 
     res.status(500).json({
       success: false,
-
       message: "Failed to fetch history",
     });
   }
 };
 
-// =========================
-// DELETE HISTORY ITEM
-// =========================
+// =================================
+// DELETE HISTORY
+// =================================
 
 exports.deleteHistory = async (req, res) => {
   try {
@@ -261,7 +496,6 @@ exports.deleteHistory = async (req, res) => {
 
     res.json({
       success: true,
-
       message: "History deleted",
     });
   } catch (err) {
@@ -269,7 +503,6 @@ exports.deleteHistory = async (req, res) => {
 
     res.status(500).json({
       success: false,
-
       message: "Delete failed",
     });
   }
